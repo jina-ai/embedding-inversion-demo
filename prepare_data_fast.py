@@ -34,6 +34,7 @@ import yaml
 import torch
 import torch.nn.functional as F
 from transformers import AutoModel, AutoTokenizer
+from tqdm.auto import tqdm
 
 CHUNK_SIZE = 200000
 DEFAULT_LANGS = ["en", "zh", "de", "fr", "ja", "es", "ru", "ko", "ar", "pt"]
@@ -166,7 +167,10 @@ def stage2_encode(config, args):
         raw_meta = json.load(f)
     n_chunks = raw_meta["n_chunks"]
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(config["model"].get(
+        'device',
+        "cuda" if torch.cuda.is_available() else "cpu")
+    )
     print(f"\n=== Stage 2: Tokenize + Encode ({device}) ===", flush=True)
     print(f"Encoder: {encoder_name}", flush=True)
     print(f"Decoder tokenizer: {decoder_tok_name}", flush=True)
@@ -204,9 +208,14 @@ def stage2_encode(config, args):
     t0 = time.time()
     total_processed = 0
     total_skipped = 0
-    out_chunk_id = 0
 
     for chunk_id in range(n_chunks):
+        # Skip already processed batched
+        token_ids_path = os.path.join(output_dir, f"token_ids_{chunk_id:04d}.npy")
+        embeddings_path = os.path.join(output_dir, f"embeddings_{chunk_id:04d}.npy")
+        if os.path.exists(token_ids_path) and os.path.exists(embeddings_path):
+            continue
+
         # Load raw texts
         with open(os.path.join(raw_dir, f"texts_{chunk_id:04d}.json")) as f:
             items = json.load(f)
@@ -245,7 +254,7 @@ def stage2_encode(config, args):
 
         # Encode in batches
         all_embs = []
-        for i in range(0, len(aligned_texts), encode_batch):
+        for i in tqdm(range(0, len(aligned_texts), encode_batch), desc=f'Chunk {chunk_id}: '):
             batch_texts = aligned_texts[i:i + encode_batch]
             inputs = encoder_tokenizer(
                 batch_texts, return_tensors="pt", padding=True,
@@ -258,25 +267,24 @@ def stage2_encode(config, args):
                 else:
                     emb = mean_pool(out.last_hidden_state, inputs["attention_mask"])
                 emb = F.normalize(emb, dim=-1)
-            all_embs.append(emb.cpu().numpy().astype(np.float32))
+            all_embs.append(emb.to(torch.float32).cpu().numpy())
 
         emb_array = np.concatenate(all_embs, axis=0)
 
         # Save
-        np.save(os.path.join(output_dir, f"token_ids_{out_chunk_id:04d}.npy"), token_ids_array)
-        np.save(os.path.join(output_dir, f"embeddings_{out_chunk_id:04d}.npy"), emb_array)
+        np.save(token_ids_path, token_ids_array)
+        np.save(embeddings_path, emb_array)
 
         total_processed += len(aligned_texts)
         elapsed = time.time() - t0
         rate = total_processed / elapsed if elapsed > 0 else 0
-        print(f"  Chunk {out_chunk_id}: {len(aligned_texts):,} samples | "
+        print(f"  Chunk {chunk_id}/{n_chunks-1}: {len(aligned_texts):,} samples | "
               f"{total_processed:,} total | "
               f"{rate:.0f} samples/sec | {elapsed/60:.1f}min", flush=True)
-        out_chunk_id += 1
 
     # Save metadata
     meta = {
-        "n_chunks": out_chunk_id,
+        "n_chunks": chunk_id,
         "total_samples": total_processed,
         "skipped": total_skipped,
         "seq_len": seq_len,

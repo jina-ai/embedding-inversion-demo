@@ -20,6 +20,8 @@ Check out the [live demo](https://embedding-inversion-demo.jina.ai) to see it in
 
 Two-stage pipeline: download raw texts, then tokenize and encode with the target embedding model.
 
+> Note: Reccomend you use `transformers==4.57.3` dependency with the Jina example as it fails with the latest versions of transformers
+
 ```bash
 # Stage 1: download multilingual raw texts (run once, reusable across encoders)
 python prepare_data_fast.py --stage 1 \
@@ -28,7 +30,7 @@ python prepare_data_fast.py --stage 1 \
 
 # Stage 2: tokenize + encode for a specific encoder (run per encoder)
 python prepare_data_fast.py --stage 2 \
-  --config configs/v2_qwen3.yaml \
+  --config configs/v3_mmbert_jinav3.yaml \
   --encode-batch 512
 ```
 
@@ -46,10 +48,10 @@ Supported encoders via config:
 
 ```bash
 # Train with a specific config
-python train.py --config configs/v2_qwen3.yaml
+python train.py --config configs/v3_mmbert_jinav3.yaml
 
 # Resume from checkpoint
-python train.py --config configs/v2_qwen3.yaml --resume
+python train.py --config configs/v3_mmbert_jinav3.yaml --resume
 ```
 
 ![Training Curve](training-curve.png)
@@ -90,7 +92,7 @@ Opens on port 8080. Live demo: https://embedding-inversion-demo.jina.ai
 
 ```bash
 python invert.py \
-  --config configs/v2_qwen3.yaml \
+  --config configs/v3_mmbert_jinav3.yaml \
   --checkpoint checkpoints/qwen3_best.pt \
   --text "The quick brown fox jumps over the lazy dog"
 ```

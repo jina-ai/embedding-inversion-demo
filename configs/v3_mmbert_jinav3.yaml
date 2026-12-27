@@ -15,6 +15,7 @@ model:
   pretrained_token_embeddings: jhu-clsp/mmBERT-base
   freeze_token_embeddings: true
   tie_weights: false            # output_proj independent from frozen token_embed
+  # device: cpu                 # To train on CPU if your GPU does not have sufficient memory
 
 training:
   batch_size: 400
@@ -31,6 +32,7 @@ training:
   mixed_precision: true
   ema_decay: 0.9999
   early_stop_patience: 5000
+  # device: cpu               # To train on CPU if your GPU does not have sufficient memory
 
 data:
   data_dir: data_mmbert_jinav3

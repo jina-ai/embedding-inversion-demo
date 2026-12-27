@@ -117,7 +117,10 @@ def save_ema(path, step, best_val_loss, ema_model, config):
 
 
 def train(config, resume=False):
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(config["training"].get(
+        'device',
+        "cuda" if torch.cuda.is_available() else "cpu")
+    )
     print(f"Device: {device}", flush=True)
     if device.type == "cuda":
         print(f"GPU: {torch.cuda.get_device_name()}", flush=True)
