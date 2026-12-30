@@ -74,7 +74,7 @@ def main():
         config = _json.loads(meta["config_json"])
         model = ConditionalMDLM(config).to(device).eval()
         state = {k: v.float() for k, v in tensors.items()}
-        model.load_state_dict(state)
+        model.load_state_dict(state, strict=False)
         print(f"Loaded safetensors (step {meta['step']}, val_loss {meta['best_val_loss']})")
     else:
         ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
