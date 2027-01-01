@@ -92,9 +92,8 @@ Opens on port 8080. Live demo: https://embedding-inversion-demo.jina.ai
 
 ```bash
 python invert.py \
-  --config configs/v3_mmbert_jinav3.yaml \
-  --checkpoint checkpoints/qwen3_best.pt \
-  --text "The quick brown fox jumps over the lazy dog"
+  --checkpoint checkpoints_v3_mmbert_jinav3/final_ema.safetensors 
+  "The quick brown fox jumps over the lazy dog"
 ```
 
 This encodes the input text, then runs diffusion decoding to reconstruct it from the embedding alone. Supports multiple decoding strategies (greedy, Euler sampling, adaptive re-masking).
