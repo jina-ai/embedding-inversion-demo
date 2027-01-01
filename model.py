@@ -97,12 +97,20 @@ class ModernBertLayerWithAdaLN(nn.Module):
             # Use pretrained norm but apply AdaLN conditioning
             normed_attn = self.attn_norm(hidden_states) * (1 + scale_attn) + shift_attn
         
+
+        # Need to manualy get the position IDs
+        batch_size, seq_len = hidden_states.shape[:2]
+        position_ids = torch.arange(
+            seq_len,
+            device=hidden_states.device
+        ).unsqueeze(0).expand(batch_size, -1)
+
         # Attention (returns tuple (output, attention_weights) but we only need output)
         attn_out = self.pretrained_layer.attn(
             normed_attn,
             attention_mask=None,
             sliding_window_mask=None,
-            position_ids=None,
+            position_ids=position_ids,
             position_embeddings=position_embeddings
         )
         # attn might return a tuple, take first element

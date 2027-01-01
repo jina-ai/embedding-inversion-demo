@@ -55,12 +55,20 @@ def main():
     parser.add_argument("--embedding", help="Path to .npy embedding file")
     parser.add_argument("--checkpoint", default=CHECKPOINT)
     parser.add_argument("--steps", type=int, default=50)
+    parser.add_argument(
+        "--cpu", 
+        action="store_true", 
+        help='Force to use CPU rather than GPU'
+    )
     args = parser.parse_args()
 
     if not args.text and not args.embedding:
         parser.error("Provide text or --embedding")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if args.cpu:
+        device = torch.device('cpu')
+    else:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     # Load model
     if args.checkpoint.endswith(".safetensors"):
@@ -74,7 +82,7 @@ def main():
         config = _json.loads(meta["config_json"])
         model = ConditionalMDLM(config).to(device).eval()
         state = {k: v.float() for k, v in tensors.items()}
-        model.load_state_dict(state)
+        model.load_state_dict(state, strict=False)
         print(f"Loaded safetensors (step {meta['step']}, val_loss {meta['best_val_loss']})")
     else:
         ckpt = torch.load(args.checkpoint, map_location=device, weights_only=False)
